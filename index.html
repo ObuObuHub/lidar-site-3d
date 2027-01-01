@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D site model</title>
+<meta name="description" content="Archaeological sites of Romania in 3D, on airborne LiDAR: outline them, measure them, compare them with satellite pictures.">
+<meta property="og:title" content="3D site model"><meta property="og:type" content="website"><meta property="og:url" content="https://obuobuhub.github.io/lidar-site-3d/">
+<meta property="og:description" content="Archaeological sites of Romania in 3D, on airborne LiDAR: outline them, measure them, compare them with satellite pictures."><meta property="og:image" content="https://obuobuhub.github.io/lidar-site-3d/assets/profile.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f282d'/%3E%3Cpath d='M3 24c6-1 7-13 13-13s7 12 13 13z' fill='%23eb6841'/%3E%3Cpath d='M3 24h26' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script src="leaflet.js"></script>
+<script src="words.js"></script>
+<script src="satellite.js"></script>
+<script src="years.js"></script>
+<script src="stereo.js"></script>
+<script src="shapes.js"></script>
+<script src="chart.js"></script>
+<script src="view.js"></script>
+</head>
+<body>
+<div id="app">
+  <main id="left">
+    <div id="scene">
+      <div id="curtain" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+      <div id="key" class="float" hidden></div>
+      <div id="credit"></div>
+      <div id="spot" class="float" hidden></div>
+      <div id="flags" class="float" role="radiogroup"></div>
+    </div>
+    <section id="dock" hidden></section>
+    <div id="map" hidden></div>
+    <div id="tools" hidden></div>
+    <button id="shut" class="float" type="button" hidden></button>
+    <div id="top"><div id="views" class="float" role="radiogroup"></div><div class="beside" hidden></div><button id="hues" class="float" type="button"></button></div>
+    <div id="note" class="float" role="status" hidden></div>
+  </main>
+  <aside id="panel">
+    <form id="find" role="search"><input id="name" type="search" autocomplete="off"><button></button></form>
+    <div id="found" hidden></div>
+    <section id="place"></section>
+    <section id="ground" hidden></section>
+    <div id="drawn" hidden></div>
+    <details id="files" hidden><summary></summary><div></div></details>
+  </aside>
+</div>
+<script src="page.js"></script>
+</body>
+</html>

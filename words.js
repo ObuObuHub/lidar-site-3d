@@ -1,0 +1,47 @@
+/* The words of the page, in each of its languages. What follows the "=" is JSON, as in the scanner. */
+const WORDS = {
+  "en": {
+    "language": "English", "locale": "en-GB",
+    "flag": "<clipPath id='union'><path d='M22.5 15h22.5v15zv15h-22.5zh-22.5v-15zv-15h22.5z'/></clipPath><path d='M0 0h45v30H0z' fill='#012169'/><path d='M0 0L45 30M45 0L0 30' stroke='#fff' stroke-width='6'/><path d='M0 0L45 30M45 0L0 30' stroke='#c8102e' stroke-width='4' clip-path='url(#union)'/><path d='M22.5 0v30M0 15h45' stroke='#fff' stroke-width='10'/><path d='M22.5 0v30M0 15h45' stroke='#c8102e' stroke-width='6'/>",
+    "title": "3D site model", "place": "Village, town or coordinates", "find": "Search", "map": "Map", "choose": "Choose the place on the map.", "back": "Close",
+    "views": {"lidar": "LiDAR", "relief": "Relief", "satellite": "Satellite"}, "hues": "Local relief", "within": "Local relief: height above or below the landform within {d} m", "curtain": "Compare with the relief",
+    "years": "Satellite pictures of other years", "noYears": "Not all years could be loaded.", "noPicture": "This picture could not be loaded.",
+    "tools": {"line": "Profile", "area": "Outline", "point": "Point"}, "names": {"line": "Profile {n}", "area": "Outline {n}", "point": "Point {n}"},
+    "flat": "Seen from above", "solid": "Seen in 3D", "scene": "The site in 3D",
+    "times": "Vertical exaggeration", "boost": "Micro-relief", "smooth": "Smoothing", "smooths": ["none", "light", "medium", "strong", "very strong"], "contours": "Contours", "by": "× {x}", "every": "{d} m",
+    "sizes": {"250": "250 m", "500": "500 m", "1000": "1 km", "2000": "2 km"}, "size": "Size of the block",
+    "metres": "{d} m", "kilometres": "{d} km", "squares": "{d} m²", "hectares": "{d} ha", "cubes": "{d} m³", "percent": "{d} %", "degrees": "{d}°",
+    "values": {"length": "Horizontal distance", "rise": "Level difference", "slope": "Slope", "slant": "Slope distance", "bearing": "Azimuth", "most": "Most above the ends", "least": "Most below the ends", "area": "Area", "round": "Perimeter", "box": "Length × width", "axis": "Azimuth of the length", "altitude": "Altitude", "top": "Height above the base", "deep": "Depth below the base", "above": "Volume above the base", "below": "Volume below the base", "position": "Stereo 70"},
+    "base": "The base is the plane laid through the ground along the outline.",
+    "winds": "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW", "steep": "vertical exaggeration × {x}",
+    "columns": ["Name", "No.", "North", "East", "Height", "Latitude", "Longitude"], "north": "N", "east": "E",
+    "download": "Download", "files": {"png": "Picture (PNG)", "geojson": "QGIS (GeoJSON)", "kml": "Google Earth (KML)", "dxf": "CAD (DXF)", "csv": "Coordinates (CSV)", "tif": "Terrain (GeoTIFF)", "stl": "3D printing (STL)"}, "open": "Open outlines (GeoJSON, KML)", "file": "site", "rough": "approximate",
+    "remove": "Delete", "rename": "Name", "copy": "Copy", "copied": "Copied",
+    "from": "{d} km {way} of {name}", "source": {"LAKI III": "LiDAR LAKI III", "LAKI II": "LiDAR LAKI II", "1m": "terrain model 1 m, in places 5 m", "Ro2m": "terrain model 2 m, in places 5 m", "Banat_3_5_H_tif": "terrain model 3 m", "Ro5m": "terrain model 5 m"}, "about": {"LAKI III": "Heights: means of 2 m of the 0.5 m model; finer detail from the same survey, shaded at 0.9 m.", "LAKI II": "Heights: points of 0.8 m.", "RO-LiDAR": "Heights worked back from shaded pictures: approximate, as a rule too low."},
+    "credit": {"LAKI III": "Terrain: LAKI III © ANCPI; detail from RO-LiDAR GeoQuickView (A. Hegyi)", "LAKI II": "Terrain: LAKI II © ANCPI, from Mapterhorn", "RO-LiDAR": "Terrain: RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI"}, "base map": "Relief: © ANCPI, Mapterhorn. Names: © OpenStreetMap contributors",
+    "loading": "Loading the terrain", "nothing": "There is no terrain data here.", "failed": "The terrain could not be loaded.", "again": "Try again", "altered": "This browser alters pictures in private windows, and the heights come in pictures. Open the page in an ordinary window.", "old": "This browser cannot draw in 3D.",
+    "notFound": "No place called “{q}” was found in Romania.", "searchDown": "The place search is not answering. Choose the place on the map.", "unread": "No outlines could be read from {file}.", "outside": "These coordinates are outside Romania."
+  },
+  "ro": {
+    "language": "Română", "locale": "ro-RO",
+    "flag": "<path d='M0 0h15v30H0z' fill='#002b7f'/><path d='M15 0h15v30H15z' fill='#fcd116'/><path d='M30 0h15v30H30z' fill='#ce1126'/>",
+    "title": "Modelul 3D al sitului", "place": "Localitate sau coordonate", "find": "Căutare", "map": "Hartă", "choose": "Alegeți locul pe hartă.", "back": "Închidere",
+    "views": {"lidar": "LiDAR", "relief": "Relief", "satellite": "Satelit"}, "hues": "Relief local", "within": "Relief local: înălțimea față de forma generală a terenului pe o rază de {d} m", "curtain": "Comparație cu relieful",
+    "years": "Imagini satelitare din alți ani", "noYears": "Nu toți anii s-au încărcat.", "noPicture": "Imaginea nu a putut fi încărcată.",
+    "tools": {"line": "Profil", "area": "Delimitare", "point": "Punct"}, "names": {"line": "Profil {n}", "area": "Contur {n}", "point": "Punct {n}"},
+    "flat": "Vedere de sus", "solid": "Vedere 3D", "scene": "Situl în 3D",
+    "times": "Exagerare verticală", "boost": "Microrelief", "smooth": "Netezire", "smooths": ["fără", "ușoară", "medie", "puternică", "foarte puternică"], "contours": "Curbe de nivel", "by": "× {x}", "every": "{d} m",
+    "sizes": {"250": "250 m", "500": "500 m", "1000": "1 km", "2000": "2 km"}, "size": "Dimensiunea blocului",
+    "metres": "{d} m", "kilometres": "{d} km", "squares": "{d} m²", "hectares": "{d} ha", "cubes": "{d} m³", "percent": "{d} %", "degrees": "{d}°",
+    "values": {"length": "Distanță orizontală", "rise": "Diferență de nivel", "slope": "Pantă", "slant": "Distanță înclinată", "bearing": "Orientare", "most": "Înălțime față de capete", "least": "Adâncime față de capete", "area": "Suprafață", "round": "Perimetru", "box": "Lungime × lățime", "axis": "Orientarea lungimii", "altitude": "Altitudine", "top": "Înălțime față de bază", "deep": "Adâncime față de bază", "above": "Volum peste bază", "below": "Volum sub bază", "position": "Stereo 70"},
+    "base": "Baza este planul trecut prin teren de-a lungul conturului.",
+    "winds": "N NNE NE ENE E ESE SE SSE S SSV SV VSV V VNV NV NNV", "steep": "exagerare verticală × {x}",
+    "columns": ["Denumire", "Nr.", "X (nord)", "Y (est)", "Cotă", "Latitudine", "Longitudine"], "north": "N", "east": "E",
+    "download": "Descărcare", "files": {"png": "Imagine (PNG)", "geojson": "QGIS (GeoJSON)", "kml": "Google Earth (KML)", "dxf": "CAD (DXF)", "csv": "Coordonate (CSV)", "tif": "Model de teren (GeoTIFF)", "stl": "Imprimare 3D (STL)"}, "open": "Deschidere contururi (GeoJSON, KML)", "file": "sit", "rough": "aproximativ",
+    "remove": "Ștergere", "rename": "Denumire", "copy": "Copiere", "copied": "Copiat",
+    "from": "{d} km {way} de {name}", "source": {"LAKI III": "LiDAR LAKI III", "LAKI II": "LiDAR LAKI II", "1m": "model de teren 1 m, pe alocuri 5 m", "Ro2m": "model de teren 2 m, pe alocuri 5 m", "Banat_3_5_H_tif": "model de teren 3 m", "Ro5m": "model de teren 5 m"}, "about": {"LAKI III": "Cote: medii pe 2 m din modelul de 0,5 m; detaliul mai fin, din aceeași scanare, umbrită la 0,9 m.", "LAKI II": "Cote: puncte la 0,8 m.", "RO-LiDAR": "Înălțimi refăcute din imagini cu relief umbrit: aproximative, de regulă prea mici."},
+    "credit": {"LAKI III": "Teren: LAKI III © ANCPI; detaliu din RO-LiDAR GeoQuickView (A. Hegyi)", "LAKI II": "Teren: LAKI II © ANCPI, prin Mapterhorn", "RO-LiDAR": "Teren: RO-LiDAR GeoQuickView (A. Hegyi), date © ANCPI"}, "base map": "Relief: © ANCPI, Mapterhorn. Toponime: © contribuitorii OpenStreetMap",
+    "loading": "Se încarcă terenul", "nothing": "Aici nu există date de teren.", "failed": "Terenul nu a putut fi încărcat.", "again": "Reîncercare", "altered": "În ferestrele private, acest browser modifică imaginile, iar înălțimile vin sub formă de imagini. Deschideți pagina într-o fereastră obișnuită.", "old": "Acest browser nu poate afișa în 3D.",
+    "notFound": "„{q}” nu s-a găsit în România.", "searchDown": "Căutarea localităților nu răspunde. Alegeți locul pe hartă.", "unread": "Din {file} nu s-a putut citi niciun contur.", "outside": "Coordonatele sunt în afara României."
+  }
+};
