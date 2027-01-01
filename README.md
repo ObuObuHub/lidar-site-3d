@@ -9,11 +9,11 @@ It runs in your browser, on a computer, a tablet or a phone, with nothing to ins
 
 [![A profile across Sarmizegetusa Regia](assets/profile.jpg)](https://obuobuhub.github.io/lidar-site-3d/)
 
-Search for a village or type coordinates (Stereo 70 or WGS 84), then choose the site on the map: a block of 250 m to 2 km of its ground
-stands up in 3D.
+Search for a village or type coordinates (Stereo 70 or WGS 84), then choose the site on the map, which shows the finest terrain model published
+for every place: a block of 250 m to 2 km of its ground stands up in 3D.
 
 - **LiDAR and satellite.** The ground wears its relief or the satellite picture, the latest or an earlier one, and a slider shows one beside
-  the other. The local relief can colour both: red above the landform, blue below it.
+  the other. The local relief can colour both: red above the landform, blue below it. Seen from above, the block is a map with its scale.
 - **Measuring, along and up.** A profile gives the horizontal and the slope distance, the level difference, the slope, the azimuth and the
   section of the ground, in which any two points can be measured again. An outline gives the area, the perimeter, the length and width,
   the height above its base and the volume. A point gives its coordinates and its altitude.
@@ -49,6 +49,8 @@ Everything is measured on these heights, whatever the exaggeration, the micro-re
   was measured, to within 1 cm.
 - **Lines in LAKI II:** on the way from a 1 m UTM grid to Stereo 70, each height had gone to the nearest point, up to half a metre away.
   Both grids are known, so each height is put back in its place.
+- **Micro-relief:** what stands out of the landform is raised, faint forms by the whole factor, those of 2.5 m by about half of it: a bank shows on a
+  mountain side before its ravines turn into spikes.
 - **Smoothing:** the directions that neighbouring cells face are evened out, except across sharp edges [4].
 
 1. Hesse, R. (2010). LiDAR-derived Local Relief Models – a new tool for archaeological prospection. *Archaeological Prospection* 17(2), 67–72.

@@ -9,7 +9,7 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
   // ── drawing ──
   const exact = '#version 300 es\n precision highp float; precision highp int; precision highp sampler2D;';
   const shared = `uniform sampler2D ground; uniform mat4 see; uniform int n; uniform float cell, times, boost;
-    float cellHigh(ivec2 k) { vec2 h = texelFetch(ground, k, 0).rg; return (h.r + h.g * boost) * times; }
+    float cellHigh(ivec2 k) { vec2 h = texelFetch(ground, k, 0).rg; return (h.r + h.g * (1. + (boost - 1.) / (1. + abs(h.g) / 2.5))) * times; }      // the same as raised() below
     float high(vec2 at) { vec2 p = clamp(vec2(at.x, -at.y) / cell + .5 * float(n) - .5, vec2(0.), vec2(float(n) - 1.001)); ivec2 k = ivec2(p); vec2 f = p - vec2(k); return mix(mix(cellHigh(k), cellHigh(k + ivec2(1, 0)), f.x), mix(cellHigh(k + ivec2(0, 1)), cellHigh(k + ivec2(1, 1)), f.x), f.y); }`;
   function program(vertex, fragment) {
     const p = gl.createProgram();
@@ -107,10 +107,12 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     bind(0, ground, gl.NEAREST, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, n, n, 0, gl.RG, gl.FLOAT, both);
     layers(1, lean, n, [...slopes(flat, n, g.cell), ...slopes(rise, n, g.cell)]); layers(2, form, n, [flat, rise, g.gap]); tallest = rise.reduce((a, v) => v > a ? v : a, 0);
   }
+  // The micro-relief: faint forms are raised by all of `boost`, those of metres by less (2.5 m by half of it), so that a bank shows on a mountain side before its ravines turn to spikes.
+  const raised = v => v * (1 + (boost - 1) / (1 + Math.abs(v) / 2.5));
   const part = (a, q) => { const s = Float32Array.from({length: 4096}, (_, i) => a[Math.floor((i + .5) * a.length / 4096)]).sort(); return s[clamp(Math.round(q * 4095), 0, 4095)]; };
   function bounds() {                                         // how high and how low the picture goes
     top = -Infinity; bottom = Infinity; const {land} = g;
-    for (let k = 0; k < land.length; k++) { const v = (land[k] - base + rise[k] * boost) * times; if (v > top) top = v; if (v < bottom) bottom = v; }
+    for (let k = 0; k < land.length; k++) { const v = (land[k] - base + raised(rise[k])) * times; if (v > top) top = v; if (v < bottom) bottom = v; }
   }
   function load(next, keep) {
     g = next; half = g.size * g.cell / 2; rise = g.z.map((v, k) => v - g.land[k]); base = part(g.z, .5); span = [part(g.z, .01), part(g.z, .99)];
@@ -120,7 +122,7 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     bounds(); string();
   }
   const steepest = () => g ? clamp(Math.round(1.2 * half / Math.max(span[1] - span[0], .1)), 3, 20) : 20;
-  const shown = (x, y) => { const e = g.e + x, n = g.n + y; return (shapes.height(g, e, n, g.land) - base + shapes.height(g, e, n, rise) * boost) * times; };
+  const shown = (x, y) => { const e = g.e + x, n = g.n + y; return (shapes.height(g, e, n, g.land) - base + raised(shapes.height(g, e, n, rise))) * times; };
   const inBlock = (x, y) => Math.abs(x) <= half && Math.abs(y) <= half;
 
   // ── the satellite picture, laid along the grid of the ground ──
@@ -226,6 +228,17 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
   }
   function dot(c, p, r, inside, edge = INK) { c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fillStyle = inside; c.fill(); c.lineWidth = 1.6; c.strokeStyle = edge; c.stroke(); }
   const metres = v => v < 1000 ? fill(TEXT.metres, {d: num(v, v < 100 ? 1 : 0)}) : fill(TEXT.kilometres, {d: num(v / 1000, 2)}), signed = (v, d = 2) => { const h = +Math.abs(v).toFixed(d); return (h ? v < 0 ? '−' : '+' : '') + num(h, d); };
+  // the scale, where the site is seen from above and the picture is a true map: [metres, px]
+  const ruler = v => { if (tilt < 90) return null; const most = 130 * v.per, unit = 10 ** Math.floor(Math.log10(most)), d = [5, 2, 1].find(k => k * unit <= most) * unit; return [d, d / v.per]; };
+  const inSight = (v, p) => !!p && p[0] > 10 && p[1] > 10 && p[0] < v.w - 10 && p[1] < v.h - 10;
+  // on a picture to keep: the scale and the way to the north, in its lower right corner
+  function legend(c, v) {
+    const s = ruler(v), y = v.h - 16; let x = v.w - 18; c.save(); c.strokeStyle = c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    if (s) { const [d, w] = s; c.fillStyle = 'rgba(255,255,255,.86)'; c.fillRect(x - w - 5, y - 23, w + 10, 28); c.fillStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(x - w, y - 6); c.lineTo(x - w, y); c.lineTo(x, y); c.lineTo(x, y - 6); c.stroke(); c.font = font(14); c.fillText(span1(d), x - w / 2, y - 6); x -= w + 30; }
+    if (!inSight(v, sides(v).north)) { c.translate(x - 4, y - 14); c.rotate(-turn * RAD); c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(0, -6); c.lineTo(7, 16); c.lineTo(0, 11); c.lineTo(-7, 16); c.closePath(); c.stroke(); c.fill(); c.font = font(13); c.strokeText('N', 0, -9); c.fillText('N', 0, -9); }
+    c.restore();
+  }
+  const span1 = d => d < 1000 ? fill(TEXT.metres, {d: num(d, d < 1 ? 1 : 0)}) : fill(TEXT.kilometres, {d: num(d / 1000)});
   function annotate(c, v, live = true) {
     taken = []; const names = sides(v), plain = (t, [x, y], size, ink) => { c.font = font(size); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = '#f3f5f4'; c.strokeText(t, x, y); c.fillStyle = ink; c.fillText(t, x, y); };
     if (names.north) plain('N', names.north, 16, INK); if (zoom < 1.05 && names.side) plain(half < 500 ? metres(2 * half) : fill(TEXT.kilometres, {d: num(half / 500)}), names.side, 14, '#56626a');
@@ -241,7 +254,7 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
       if (s.kind === 'point') { const p = on(v, s.at[0]); if (!p) continue; dot(c, p, s.id === chosen ? 6.5 : 5.5, s.id === chosen ? MARK : '#fff'); label(c, s.name, p[0], p[1] - 19, {small: true, strong: s.id === chosen, name: true}); }
       else if (s.id !== chosen && s.kind === 'area') { const p = ends(s).filter(Boolean); if (p.length === s.at.length) label(c, s.name, p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length, {small: true, name: true}); }
     }
-    if (!live) return;
+    if (!live) return legend(c, v);
     const open = draft || (find(chosen) && find(chosen).kind !== 'point' && find(chosen));
     if (open) { const p = ends(open); if (!draft && open.kind === 'area') middles(v, open).forEach(m => m && dot(c, m, 3.2, 'rgba(255,255,255,.85)', 'rgba(31,40,45,.6)')); p.forEach((q, i) => q && dot(c, q, draft && open.kind === 'area' && !i && open.at.length > 2 ? 7 : 5, open === draft ? '#fff' : MARK)); }
     if (draft && draft.kind === 'area' && draft.at.length && tip) { const p = on(v, tip); if (p) label(c, metres(shapes.gone(draft.at[draft.at.length - 1], tip)), p[0], p[1] - 22); }
@@ -378,6 +391,7 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     get share() { return share; }, set share(v) { share = clamp(v, 0, 1); draw(); }, get flat() { return flat; }, get turn() { return turn; }, get tilt() { return tilt; },
     smooth(z) { rise = (z || g.z).map((v, k) => v - g.land[k]); dressGround(); bounds(); string(); draw(); },       // the ground is shown smoother; it is measured as before
     mark(p) { mark = p; draw(); }, rename(id, name) { const s = find(id); if (s && name.trim()) { keep(); s.name = name.trim(); draw(); seen.changed(); } },
-    up: k => (g.land[k] - base + rise[k] * boost) * times, redraw() { string(); draw(); }, under, laid: () => !!laid && laid.there, where: p => frame && on(frame, p), frame: () => frame
+    up: k => (g.land[k] - base + raised(rise[k])) * times, redraw() { string(); draw(); }, under, laid: () => !!laid && laid.there, where: p => frame && on(frame, p), frame: () => frame,
+    get rule() { const s = frame && ruler(frame); return s && {text: span1(s[0]), wide: s[1]}; }, get north() { return !!frame && inSight(frame, sides(frame).north); }
   };
 }

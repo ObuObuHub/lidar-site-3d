@@ -199,19 +199,19 @@ const raised = (x, y) => once(`m${x}/${y}`, async () => {
 // two datums differ by is read from the ground. `aside`: m, by how much east and north the heights around each cell came from.
 const UTM = (() => { const n = 1 / (2 * 298.257223563 - 1), A = 6378137 / (1 + n) * (1 + n * n / 4 + n ** 4 / 64), by = [n / 2 - 2 * n * n / 3 + 5 * n ** 3 / 16, 13 * n * n / 48 - 3 * n ** 3 / 5, 61 * n ** 3 / 240], e = 2 * Math.sqrt(n) / (1 + n); return (lon, lat) => { const s = Math.sin(lat * Math.PI / 180), l = (lon - 21) * Math.PI / 180, t = Math.sinh(Math.atanh(s) - e * Math.atanh(e * s)), x = Math.atan2(t, Math.cos(l)), y = Math.atanh(Math.sin(l) / Math.hypot(1, t)); let E = y, N = x; by.forEach((a, k) => { const q = 2 * (k + 1); E += a * Math.cos(q * x) * Math.sinh(q * y); N += a * Math.sin(q * x) * Math.cosh(q * y); }); return [5e5 + .9996 * A * E, .9996 * A * N]; }; })();
 const even = (a, n, m) => m > 0 ? mean(a, n, m) : a, standing = (a, n, r) => { const b = mean(a, n, r).map((v, k) => a[k] - v), c = mean(b, n, r); return b.map((v, k) => v - c[k]); };      // standing: what stands out of its surroundings
-function aside(z, {west, north, n, cell}) {
-  const K = 32, size = n * cell, off = [0, 1].map(() => new Float64Array(33 * 33)), N = n * n, r = Math.max(1, Math.round(2.5 / cell)), Q = 50;
-  for (let i = 0; i <= K; i++) for (let j = 0; j <= K; j++) { const e = west + size * j / K, m = north - size * i / K, [u, v] = UTM(...stereo.wgs(e, m)); off[0][i * 33 + j] = u - e; off[1][i * 33 + j] = v - m; }
+function aside(z, {west, north, n, cell, blur = 1.5, place = (u, v) => [west + n * cell * u, north - n * cell * v]}) {
+  const K = 32, off = [0, 1].map(() => new Float64Array(33 * 33)), N = n * n, r = Math.max(1, Math.round(2.5 / cell)), Q = 50;
+  for (let i = 0; i <= K; i++) for (let j = 0; j <= K; j++) { const [e, m] = place(j / K, i / K), [u, v] = UTM(...stereo.wgs(e, m)); off[0][i * 33 + j] = u - e; off[1][i * 33 + j] = v - m; }
   const phase = off.map(f => { const o = new Float32Array(N), base = Math.floor(f[0]); for (let i = 0; i < n; i++) { const y = (i + .5) / n * K, a = Math.min(K - 1, y | 0), v = y - a; for (let j = 0; j < n; j++) { const x = (j + .5) / n * K, b = Math.min(K - 1, x | 0), u = x - b, k = a * 33 + b, p = (f[k] * (1 - u) + f[k + 1] * u) * (1 - v) + (f[k + 33] * (1 - u) + f[k + 34] * u) * v - base; o[i * n + j] = p - Math.floor(p); } } return o; });
   const soft = mean(mean(z, n, r), n, r), out = standing(z, n, r), at = v => v < 0 ? 0 : v >= n ? n - 1 : v, lean = [new Float32Array(N), new Float32Array(N)];
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = i * n + j; lean[0][k] = (soft[i * n + at(j + 1)] - soft[i * n + at(j - 1)]) / 2 / cell; lean[1][k] = (soft[at(i - 1) * n + j] - soft[at(i + 1) * n + j]) / 2 / cell; }
   // what such jumps look like across one period, seen through the same sieve
-  const fine = 20, P = Math.round(20 / cell) * fine, wide = m => { const w = Math.max(0, Math.round(m / cell * fine / 2)); return a => w ? Float64Array.from({length: P}, (_, k) => { let t = 0; for (let q = -w; q <= w; q++) t += a[(k + q + 3 * P) % P]; return t / (2 * w + 1); }) : a; }, B = wide((2 * r + 1) * cell), S = wide(1.5), less = a => { const b = B(a); return a.map((v, k) => v - b[k]); };
+  const fine = 20, P = Math.round(20 / cell) * fine, wide = m => { const w = Math.max(0, Math.round(m / cell * fine / 2)); return a => w ? Float64Array.from({length: P}, (_, k) => { let t = 0; for (let q = -w; q <= w; q++) t += a[(k + q + 3 * P) % P]; return t / (2 * w + 1); }) : a; }, B = wide((2 * r + 1) * cell), S = wide(blur), less = a => { const b = B(a); return a.map((v, k) => v - b[k]); };
   const shape = S(S(Float64Array.from({length: P}, (_, k) => .5 - (k + .5) / P))), look = less(less(shape)), model = Float64Array.from({length: Q}, (_, b) => look[Math.floor((b + .5) / Q * P)]);
-  return phase.map((f, q) => {
+  return phase.map((f, q) => {                                 // how strong the lines are and where they begin differs between parts of the survey
     const num = new Float64Array(Q), den = new Float64Array(Q); for (let k = 0; k < N; k++) { const o = out[k], s = lean[q][k]; if (o > .5 || o < -.5) continue; const b = f[k] * Q | 0; num[b] += o * s; den[b] += s * s; }
-    let best = null; for (let d = -11; d <= 11; d++) { const from = (q ? 29 : 50) + d; let a = 0, c = 0; for (let b = 0; b < Q; b++) { const t = model[(b - from + 2 * Q) % Q]; a += num[b] * t; c += den[b] * t * t; } const size = a / c, gain = size > 0 ? a * size : 0; if (!best || gain > best.gain) best = {gain, size, from: from / Q}; }
-    return f.map(v => { const p = v - best.from; return .9 * shape[Math.floor((p - Math.floor(p)) * P) % P]; });
+    let best = {gain: 0, from: 0, size: 0}; for (let from = 0; from < Q; from++) { let a = 0, c = 0; for (let b = 0; b < Q; b++) { const t = model[(b - from + Q) % Q]; a += num[b] * t; c += den[b] * t * t; } if (a > 0 && a * a / c > best.gain) best = {gain: a * a / c, from: from / Q, size: Math.min(1, a / c)}; }
+    return f.map(v => { const p = v - best.from; return best.size * shape[Math.floor((p - Math.floor(p)) * P) % P]; });
   });
 }
 async function flown(box) {
@@ -266,10 +266,13 @@ async function guessed(box, told) {
   const first = [...count].sort((a, b) => b[1] - a[1])[0];
   return first && {z, from: LAYERS[first[0] - 1][0]};
 }
-// which squares of the box a web map has: it tells it in one answer, so that none is asked for in vain
+// which squares a web map has: it tells it in one answer for many, so that none is asked for in vain
 async function listed(owner, name, zoom, {west, north, n, cell}) {
   const one = 2 * WORLD / 2 ** zoom, size = n * cell, ends = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => stereo.web(west + a * size, north - b * size)), x = ends.map(p => (p[0] + WORLD) / one), y = ends.map(p => (WORLD - p[1]) / one);
   const x0 = Math.floor(Math.min(...x) - .02), y0 = Math.floor(Math.min(...y) - .02), w = Math.floor(Math.max(...x) + .02) - x0 + 1, h = Math.floor(Math.max(...y) + .02) - y0 + 1;
+  return there(owner, name, zoom, x0, y0, w, h);
+}
+async function there(owner, name, zoom, x0, y0, w, h) {
   const d = await once(['list', name, x0, y0, w, h].join(), async () => { const blob = await file(pictured(owner, name, zoom, y0, x0).replace('/tile/', '/tilemap/') + `/${w}/${h}?f=json`, 'pictures'); return blob ? JSON.parse(await blob.text()) : {error: {code: 422}}; });
   if (d.error && d.error.code === 422) return () => false;
   if (!d.data) return () => true;
@@ -355,6 +358,26 @@ async function ground({e, n: north, side, cell}, tell, gone) {
 function soften(level) { const {z, n, cell, m} = open, how = SMOOTHER[level]; return inner(how ? smoothed(z, n, cell, {...how, reach: Math.max(1, Math.round(how.reach / Math.sqrt(cell)))}) : z, n, m); }
 
 // ── the relief of one square of the map, for choosing a place ──
+// Where no heights can be read, the pictures of RO-LiDAR GeoQuickView, the finest first. Their greys are turned back into slopes towards the light, so that all of them, and the heights beside them, are shaded alike.
+const SHEETS = [...Object.entries(SHADED).map(([name, box]) => [name, ANCPI, 17, ...name === 'CS_917' ? [203, 154] : [146.3, 209], ...box]), ...LAYERS];
+async function shown({z, x, y}) {
+  const n = 2 ** z, lon = v => v / n * 360 - 180, lat = v => Math.atan(Math.sinh(Math.PI * (1 - 2 * v / n))) * 180 / Math.PI, out = new Float32Array(65536).fill(NaN); let left = 65536;
+  for (const [name, owner, last, level, gain, w, s, e, t] of SHEETS) {
+    if (!left || lon(x + 1) < w || lon(x) > e || lat(y) < s || lat(y + 1) > t) continue;
+    const by = 2 ** Math.max(0, z - last), at = Math.min(z, last), X = Math.floor(x / by), Y = Math.floor(y / by); if (!(await there(owner, name, at, X & ~7, Y & ~7, 8, 8))(X, Y)) continue;
+    const lean = await once(['lean', name, at, X, Y].join(), async () => {
+      const blob = await file(pictured(owner, name, at, Y, X), 'pictures'); if (!blob) return null; const {d} = await pixels(blob), has = k => d[4 * k + 3] > 250;
+      return Float32Array.from({length: 65536}, (_, k) => { const i = k >> 8, j = k & 255; if (!has(k) || i && !has(k - 256) || i < 255 && !has(k + 256) || j && !has(k - 1) || j < 255 && !has(k + 1)) return NaN; return (d[4 * k] - level) / gain; });
+    });
+    if (!lean) continue;
+    for (let i = 0, k = 0; i < 256; i++) for (let j = 0; j < 256; j++, k++) {
+      if (out[k] === out[k]) continue; let v;
+      if (by === 1) v = lean[k]; else { const c = Math.min(254.999, Math.max(0, ((x % by) * 256 + j + .5) / by - .5)), r = Math.min(254.999, Math.max(0, ((y % by) * 256 + i + .5) / by - .5)), a = c | 0, b = r | 0, p = c - a, q = r - b, o = b * 256 + a; v = (lean[o] * (1 - p) + lean[o + 1] * p) * (1 - q) + (lean[o + 256] * (1 - p) + lean[o + 257] * p) * q; }
+      if (v === v) { out[k] = v; left--; }
+    }
+  }
+  return left < 65536 ? out : null;
+}
 async function square({z, x, y}) {
   const M = 24, n = 256 + 2 * M, size = 2 * WORLD / 2 ** z, one = size / 256, west = x * size - WORLD, north = WORLD - y * size, metres = one / Math.cosh(Math.PI * (1 - 2 * (y + .5) / 2 ** z)), h = new Float32Array(n * n).fill(NaN), at = (i, j) => [west + (j - M + .5) * one, north - (i - M + .5) * one];
   const sheet = async (zoom, get, from = 0) => {                // heights of a web map with squares of 512 points
@@ -373,13 +396,20 @@ async function square({z, x, y}) {
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const e = p[0] + (q[0] - p[0]) * j / n + (r[0] - p[0]) * i / n - 1, m = p[1] + (q[1] - p[1]) * j / n + (r[1] - p[1]) * i / n - 1, a = Math.floor(e / 2) * 2, b = Math.floor(m / 2) * 2, u = (e - a) / 2, v = (m - b) / 2; h[i * n + j] = (value(a + .5, b + .5) * (1 - u) + value(a + 2.5, b + .5) * u) * (1 - v) + (value(a + .5, b + 2.5) * (1 - u) + value(a + 2.5, b + 2.5) * u) * v; }
       fine = true; }
   }
-  if (h.some(v => v !== v) && z > 13) { const zoom = Math.min(16, z - 1), west = await json('west.json'), all = []; for (const [i, j] of [[0, 0], [0, n], [n, 0], [n, n]]) { const [a, b] = at(i, j), s = 2 * WORLD / 2 ** 15; all.push(within(west, Math.floor((WORLD - b) / s), Math.floor((a + WORLD) / s))); } if (all.every(Boolean)) fine = await sheet(zoom, far(zoom)) || fine; }
-  if (h.some(v => v !== v)) { broadly = h.every(v => v !== v); await sheet(Math.max(0, Math.min(12, z - 1)), far(Math.max(0, Math.min(12, z - 1)))); }
+  if (h.some(v => v !== v) && z > 13) { const zoom = Math.min(16, z - 1), west = await json('west.json'), all = []; for (const [i, j] of [[0, 0], [0, n], [n, 0], [n, n]]) { const [a, b] = at(i, j), s = 2 * WORLD / 2 ** 15; all.push(within(west, Math.floor((WORLD - b) / s), Math.floor((a + WORLD) / s))); } if (all.every(Boolean)) {
+      const before = Uint8Array.from(h, v => v === v ? 1 : 0);
+      if (await sheet(zoom, far(zoom))) {                      // without its lines, as in the block
+        fine = true; const raw = bridged(h.map(v => v === v ? v : 0), Uint8Array.from(h, v => v === v ? 0 : 1), n), s = mean(raw, n, 1), [de, dn] = aside(raw, {n, cell: metres, blur: Math.max(1.5, metres), place: (u, v) => stereo.unweb(...at(v * n - .5, u * n - .5))}), edge = v => v < 0 ? 0 : v >= n ? n - 1 : v;
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = i * n + j; if (!before[k]) h[k] -= (de[k] * (s[i * n + edge(j + 1)] - s[i * n + edge(j - 1)]) + dn[k] * (s[edge(i - 1) * n + j] - s[edge(i + 1) * n + j])) / 2 / metres; }
+      }
+    } }
+  const had = Uint8Array.from(h, v => v === v ? 1 : 0), seen = z > 12 && had.some(v => !v) ? await shown({z, x, y}) : null, bare = !had.some(Boolean);
+  if (had.some(v => !v)) { broadly = bare; await sheet(Math.max(0, Math.min(12, z - 1)), far(Math.max(0, Math.min(12, z - 1)))); }
   const gap = Uint8Array.from(h, v => v === v ? 0 : 1), t = bridged(h.map(v => v === v ? v : 0), gap, n), r = Math.min(M / 2 - 1, Math.round(22 / metres)), soft = broadly && r ? mean(mean(t, n, r), n, r) : metres < 2 ? mean(t, n, 1) : t,       // the public model of the whole country has points of 30 m and steps of a metre: they are evened out
      out = new Uint8ClampedArray(256 * 256 * 4), wide = mean(soft, n, Math.min(M - 1, Math.max(2, Math.round(31 / metres)))), lean = new Float32Array(n * n), rough = new Float32Array(n * n);
   for (let i = 1; i < n - 1; i++) for (let j = 1; j < n - 1; j++) { const k = i * n + j, e = (soft[k + 1] - soft[k - 1]) / 2 / metres, s = (soft[k + n] - soft[k - n]) / 2 / metres; lean[k] = (e + s) * SQ; rough[k] = e * e + s * s; }
   const usual = mean(rough, n, M - 2);
-  for (let i = 0; i < 256; i++) for (let j = 0; j < 256; j++) { const k = (i + M) * n + j + M, p = 4 * (i * 256 + j), v = 214 * Math.max(.25, Math.min(1.19, .86 + .34 * lean[k] / Math.sqrt(usual[k] + .0016))), d = metres < 12 ? (soft[k] - wide[k]) / .9 : 0, c = d / (1 + Math.abs(d)) * .34, up = Math.max(0, c), down = Math.max(0, -c); out[p] = v * (1 + .16 * up - .62 * down); out[p + 1] = v * (1 - .5 * up - .42 * down); out[p + 2] = v * (1 - .68 * up + .1 * down); out[p + 3] = 255; }
+  for (let i = 0; i < 256; i++) for (let j = 0; j < 256; j++) { const k = (i + M) * n + j + M, p = 4 * (i * 256 + j), g = had[k] || !seen ? NaN : seen[i * 256 + j]; if (g === g) { out[p] = out[p + 1] = out[p + 2] = 214 * Math.max(.25, Math.min(1.19, .86 + .34 * g / Math.sqrt(usual[k] + .004))); out[p + 3] = 255; continue; } const v = 214 * Math.max(.25, Math.min(1.19, .86 + .34 * lean[k] / Math.sqrt(usual[k] + .0016))), d = metres < 12 ? (soft[k] - wide[k]) / .9 : 0, c = d / (1 + Math.abs(d)) * .34, up = Math.max(0, c), down = Math.max(0, -c); out[p] = v * (1 + .16 * up - .62 * down); out[p + 1] = v * (1 - .5 * up - .42 * down); out[p + 2] = v * (1 - .68 * up + .1 * down); out[p + 3] = 255; }
   return {picture: out, fine};
 }
 

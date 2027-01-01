@@ -78,7 +78,7 @@ function satelliteYears({TEXT, el, drawer, tiles: {archive, list, deepest}, told
 
   // the years behind the title of a view (see `drawer`); `worn` tells whether it shows the picture of a day already
   function tab(worn) {
-    const year = d => d.on.slice(0, 4), twice = d => years.days.filter(k => year(k) === year(d)).length > 1, short = d => twice(d) ? new Date(d.on).toLocaleDateString(TEXT.locale, {month: 'short', year: 'numeric', timeZone: 'UTC'}) : year(d);
+    const year = d => d.on.slice(0, 4), month = d => d.on.slice(0, 7), twice = (of, d) => years.days.filter(k => of(k) === of(d)).length > 1, short = d => twice(month, d) ? years.written(d) : twice(year, d) ? new Date(d.on).toLocaleDateString(TEXT.locale, {month: 'short', year: 'numeric', timeZone: 'UTC'}) : year(d);
     const t = drawer({name: () => TEXT.years, open: years, all: () => years.days, at: () => years.at, pick, worn, words: d => [short(d), years.written(d)], rest: d => [el('i', {}, years.written(d).slice(0, -4)), el('b', {}, year(d))],
       end: () => years.busy ? '…' : years.lost ? TEXT.noYears : '', told: () => { if (years.wide && !years.at) years.at = newest; tell(); }});
     tabs.push(t); return t.box;

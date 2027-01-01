@@ -49,7 +49,7 @@ const tiles = {satellite: {side: SATELLITE.side, get address() { return (years.a
 const chart = profileChart({TEXT, fill, num, el, seen: {at: p => stage && stage.mark(p)}});
 try {
   stage = siteView({TEXT, fill, num, el, still: calm, tiles, seen: {
-    laid: ok => { note(ok ? '' : TEXT.noPicture, {alarm: true}); years.tabs && years.tabs(); }, turned: () => {}, gone: () => { note(TEXT.old, {alarm: true}); },
+    laid: ok => { note(ok ? '' : TEXT.noPicture, {alarm: true}); years.tabs && years.tabs(); }, turned: () => bearings(), gone: () => { note(TEXT.old, {alarm: true}); },
     cursor: at => { const g = stage.ground, h = at && g ? shapes.height(g, ...at) : NaN; $('spot').hidden = !at; if (at) $('spot').textContent = `${reading(at)}    ${approximate ? '≈ ' : ''}${num(h + g.low, approximate ? 0 : 2)} m`; },
     tool: name => { [...$('tools').querySelectorAll('[data-tool]')].forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === name)); list(); }, drawing: () => {}, changed: moving => { if (!moving) store('shapes', JSON.stringify(stage.shapes)); moving ? measure() : list(); }
   }});
@@ -61,12 +61,12 @@ function enter(name) {
   head(); dress(); if (map) chartMap();
 }
 async function visit({e, n, name = '', side: wanted = side}) {
-  const again = here && here.e === e && here.n === n; here = {e, n, name}; side = CELLS[wanted] ? wanted : 500; $('found').hidden = true; if (!again) { years.close(); }
+  const again = here && here.e === e && here.n === n && here.alt !== undefined; here = {e, n, name}; side = CELLS[wanted] ? wanted : 500; $('found').hidden = true; if (!again) { years.close(); $('scene').classList.add('waiting'); if (stage) { stage.take(null); stage.choose(null); } }
   enter('site'); note(TEXT.loading, {wait: true}); head(); const own = here, at = side; let first = true;
   const q = new URLSearchParams({e, n, size: side, ...name ? {name} : {}, ...address.get('lang') ? {lang} : {}}); history.replaceState(null, '', '?' + q);
   try {
     await ask('ground', {e, n, side, cell: CELLS[side]}, g => {
-      if (own !== here || at !== side || g.left) return;
+      if (own !== here || at !== side || g.left) return; $('scene').classList.remove('waiting');
       if (g.none) { here = null; enter('map'); note(TEXT.nothing, {alarm: true}); return; }
       source = g.source; approximate = g.source === 'RO-LiDAR'; note(''); here.alt = g.low + g.z[(g.size >> 1) * g.size + (g.size >> 1)]; here.from = g.from; stage.load(g, !first); if (smoothing) smooth(smoothing);
       if (first) { first = false; if (!again) { rise(); years.open({x: g.map[0], y: g.map[1]}); } controls(); }
@@ -103,6 +103,9 @@ label(() => {
 });
 function flatness() { const b = $('flat'); if (!b) return; const flat = stage && stage.flat; called(b, flat ? TEXT.solid : TEXT.flat); b.replaceChildren(svg(flat ? '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/>' : '<path d="M4 4h16v16H4z"/><path d="M4 12h16M12 4v16" stroke-width="1.300"/>', 24), flat ? '3D' : '2D'); }
 if (stage) stage.canvas.addEventListener('pointerup', () => setTimeout(flatness, 0));
+// the scale, where the site is seen from above, and the way to the north, where its mark is out of sight
+const compass = el('i'), bar = el('b'); compass.innerHTML = '<svg width="26" height="36" viewBox="-13 -20 26 36"><path d="M0-7L7 14 0 9.500-7 14z" fill="currentColor" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"/><text y="-9" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor" stroke="#fff" stroke-width="3" paint-order="stroke">N</text></svg>'; $('rule').append(compass, bar);
+function bearings() { const r = stage.rule, lost = !stage.north; compass.hidden = !lost; compass.style.transform = `rotate(${-stage.turn}deg)`; bar.hidden = !r; if (r) { bar.textContent = r.text; bar.style.width = r.wide + 'px'; } $('rule').hidden = !r && !lost; }
 // the colours of the local relief, in metres
 const SCALES = [.05, .1, .25, .5, 1, 2];
 function key() {
@@ -122,7 +125,7 @@ function head() {
   if (room === 'map') return $('place').replaceChildren(el('p', {}, TEXT.choose), sizes);
   if (!here) return; const {e, n} = here, [lon, lat] = stereo.wgs(e, n);
   $('place').replaceChildren(el('div', {class: 'headline'}, el('h1', {}, here.name || near([e, n]) || TEXT.title), button(() => enter('map'), {id: 'chart'}, svg('<path d="M3 6l6-2.500 6 2.500 6-2.500V18l-6 2.500L9 18l-6 2.500zM9 3.500V18M15 6v14.500"/>', 18, 24, 1.8), TEXT.map)),
-    here.alt === undefined ? null : el('p', {title: TEXT.about[source]}, [altitude(here.alt), TEXT.source[here.from || source]].join(', ')),
+    here.alt === undefined ? el('p', {}, '\u00a0') : el('p', {title: TEXT.about[source]}, [altitude(here.alt), TEXT.source[here.from || source]].join(', ')),
     el('dl', {}, el('dt', {}, TEXT.values.position), el('dd', {}, reading([e, n]), copier(`${e} ${n}`)), el('dt', {}, 'WGS 84'), el('dd', {}, `${num(lat, 5)}°  ${num(lon, 5)}°`, copier(`${lat.toFixed(6)}, ${lon.toFixed(6)}`))),
     sizes);
 }
@@ -184,6 +187,7 @@ function files() {
   box.lastElementChild.replaceChildren(...Object.keys(MAKE).filter(k => k !== 'tif' || !approximate).map(k => { const b = button(() => { box.open = false; MAKE[k](); }, {}, TEXT.files[k]); b.disabled = NEEDS.includes(k) && !some; return b; }));
 }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#files')) $('files').open = false; });
+$('files').addEventListener('keydown', e => { if (e.key === 'Escape' && $('files').open) { e.stopPropagation(); $('files').open = false; $('files').firstElementChild.focus(); } });
 const pick = el('input', {type: 'file', accept: '.geojson,.json,.kml', multiple: '', on: {change: () => { bring([...pick.files]); pick.value = ''; }}});
 async function bring(list) {
   for (const f of list) try {
@@ -247,12 +251,13 @@ $('find').addEventListener('submit', async e => {
   if (all.length === 1) return go(all[0]); found.replaceChildren(...all.slice(0, 8).map(p => button(() => go(p), {}, p.name, el('span', {}, p.where)))); found.hidden = false;
 });
 
-// ── languages ──
-function speak(k) { lang = k; store('language', k); Object.assign(TEXT, WORDS[k]); document.documentElement.lang = k; document.title = TEXT.title; labels.forEach(write => write()); years.refresh(); dress(); head(); controls(); list(); credit(); if (stage) { stage.canvas.setAttribute('aria-label', TEXT.scene); stage.redraw(); } if (layers) { layers.lidar.options.attribution = TEXT['base map']; } }
+// ── languages ──  a name that the page gave, and nobody changed, follows the language
+const named = s => { for (const w of Object.values(WORDS)) { const [a, b] = w.names[s.kind].split('{n}'), n = s.name.slice(a.length, s.name.length - b.length); if (/^\d+$/.test(n) && s.name === a + n + b) return fill(TEXT.names[s.kind], {n}); } return s.name; };
+function speak(k) { lang = k; store('language', k); Object.assign(TEXT, WORDS[k]); document.documentElement.lang = k; document.title = TEXT.title; if (stage && stage.shapes.length) { stage.shapes.forEach(s => { s.name = named(s); }); store('shapes', JSON.stringify(stage.shapes)); } labels.forEach(write => write()); years.refresh(); dress(); head(); controls(); list(); credit(); if (stage) { stage.canvas.setAttribute('aria-label', TEXT.scene); stage.redraw(); } if (layers) { layers.lidar.options.attribution = TEXT['base map']; } }
 speak(lang);
 
 if (stage) {
-  try { const kept = JSON.parse(store('shapes') || '[]'); if (kept.length) stage.shapes = kept; } catch (e) { console.error(e); }
+  try { const kept = JSON.parse(store('shapes') || '[]'); if (kept.length) stage.shapes = kept.map(s => ({...s, name: named(s)})); } catch (e) { console.error(e); }
   const e = +address.get('e'), n = +address.get('n'), start = e > 1e5 && n > 1e5 ? {e, n, name: address.get('name') || '', side: +address.get('size') || START.side} : START; visit({...start});
 }
 window.site3d = {get stage() { return stage; }, visit, ask};    // for the page that will hold it

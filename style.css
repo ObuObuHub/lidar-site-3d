@@ -17,6 +17,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
 #scene > canvas:first-of-type:active { cursor: grabbing; }
 #app #scene > .held { outline: none; }
 #scene > .notes { pointer-events: none; }
+#scene.waiting > canvas { opacity: .22; pointer-events: none; }       /* the place before, while the next one comes */
 #map { position: absolute; inset: 0; background: var(--relief); font: inherit; z-index: 1; cursor: crosshair; }
 .float { box-shadow: 0 1px 5px rgba(31,40,45,.4); background: #fff; }
 #top { position: absolute; top: 12px; left: 84px; right: 110px; z-index: 2; display: flex; justify-content: center; align-items: flex-start; gap: 10px; pointer-events: none; }
@@ -65,7 +66,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
 #app #key button { width: 26px; height: 28px; padding: 0; border: 0; background: none; color: var(--soft); }
 #app #key button:disabled { opacity: .3; cursor: default; }
 #spot { position: absolute; right: 12px; bottom: 12px; z-index: 1; padding: 4px 10px; border-radius: 6px; font-size: 14px; font-variant-numeric: tabular-nums; white-space: pre; }
-#credit { position: absolute; left: 318px; bottom: 12px; z-index: 1; max-width: calc(100% - 640px); padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,.82); font-size: 11.500px; color: var(--ink); line-height: 1.25; }
+#rule { position: absolute; right: 12px; bottom: 50px; z-index: 1; display: flex; align-items: flex-end; gap: 12px; pointer-events: none; }
+#rule i { line-height: 0; }
+#rule b { border: 2px solid var(--ink); border-top: 0; padding: 0 0 1px; background: rgba(255,255,255,.86); font-size: 13px; line-height: 16px; font-weight: 600; text-align: center; white-space: nowrap; }
+#credit { position: absolute; left: 318px; bottom: 12px; z-index: 1; max-width: calc(100% - 550px); padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,.82); font-size: 11.500px; color: var(--ink); line-height: 1.25; }
 #credit:empty { display: none; }
 #credit a { color: inherit; }
 #note { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); z-index: 3; border-radius: 4px; padding: 9px 14px; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 40px); }
@@ -75,8 +79,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
 @keyframes round { to { transform: rotate(1turn); } }
 
 /* the line that is chosen, seen from the side */
-#dock { position: relative; height: 218px; border-top: 1px solid var(--line); background: #fff; display: grid; grid: auto minmax(0, 1fr) / minmax(0, 1fr); z-index: 2; }
-#dock dl { display: flex; flex-wrap: wrap; gap: 0 26px; padding: 9px 56px 0 16px; height: 54px; overflow: hidden; }
+#dock { position: relative; border-top: 1px solid var(--line); background: #fff; display: grid; grid: 54px 164px / minmax(0, 1fr); z-index: 2; }
+#dock dl { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px 26px; padding: 9px 56px 0 16px; overflow: hidden; }
 #dock dl > div { display: grid; }
 #dock dt { font-size: 13px; line-height: 1.2; color: var(--soft); }
 #dock dd { font-size: 17px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -155,16 +159,20 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
 .name span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 500 14px/1 "Barlow Semi Condensed", system-ui, sans-serif; color: var(--ink); text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff; }
 .name.town span { font-size: 15px; font-weight: 600; }
 .name.seat span { font-size: 17px; font-weight: 600; }
-.charting :is(#tools, #key, #spot, #hues, #curtain, .beside, #credit, #dock) { display: none !important; }
+.charting :is(#tools, #key, #spot, #rule, #hues, #curtain, .beside, #credit, #dock) { display: none !important; }
 #app #shut { position: absolute; left: 12px; top: 12px; z-index: 2; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; }
 
-/* on a tablet held upright and on a phone the panel lies below */
 /* the sliders look the same in every browser */
 #ground input[type=range] { -webkit-appearance: none; appearance: none; height: 22px; margin: 0; background: none; cursor: pointer; }
 #ground input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #c9d0cd; }
 #ground input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: #c9d0cd; }
 #ground input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%; background: var(--ink); }
 #ground input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--ink); }
+/* where there is less room the credit lies above the key, and what is said of a line takes two rows */
+@media (min-width: 861px) { #key[hidden] + #credit { left: 12px; max-width: calc(100% - 236px); } }
+@media (min-width: 861px) and (max-width: 1160px) { #key:not([hidden]) + #credit { left: 12px; bottom: 60px; max-width: calc(100% - 236px); } #dock dl { column-gap: 14px; } }
+@media (min-width: 861px) and (max-width: 1060px) { #dock { grid-template-rows: 100px 164px; } }
+/* on a tablet held upright and on a phone the panel lies below */
 @media (max-width: 860px) {
   #app { grid: minmax(0, 58fr) minmax(0, 42fr) / minmax(0, 1fr); }
   #panel { border-left: 0; border-top: 1px solid var(--line); overflow-y: auto; display: block; }
@@ -172,6 +180,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
   #top { left: 70px; right: 8px; top: 8px; justify-content: flex-end; flex-wrap: wrap; gap: 6px; } #flags { top: auto; bottom: 8px; right: 8px; padding: 2px; } #app #flags button { height: 28px; width: 32px; } #app #flags svg { width: 20px; height: 13px; }
   #app #hues { height: 38px; font-size: 0; gap: 0; padding: 0 12px; } #app #views button { height: 32px; padding: 0 12px; }
   #tools { left: 8px; top: 8px; } #app #tools button { width: 58px; height: 48px; font-size: 12px; } #spot { display: none; } #key { left: 8px; bottom: 8px; } #key > div { width: 130px; } #key b:is(:nth-child(2), :nth-child(4)) { display: none; } #credit { left: auto; right: 8px; bottom: 44px; max-width: 46%; }
-  #dock { height: 190px; } #dock dl { gap: 0 18px; margin-right: 48px; padding-right: 0; flex-wrap: nowrap; overflow-x: auto; } #dock dl > div { flex: none; }
+  #rule { right: auto; left: 10px; bottom: 54px; } #left:has(#dock:not([hidden])) #rule { display: none; } .charting #flags { top: 56px; bottom: auto; } .leaflet-container .leaflet-bottom.leaflet-left { bottom: 30px; } #dock { grid-template-rows: 54px 136px; } #dock dl { gap: 0 18px; margin-right: 48px; padding-right: 0; flex-wrap: nowrap; overflow-x: auto; } #dock dl > div { flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { #note i { animation: none; } }
