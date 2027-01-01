@@ -24,7 +24,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
 #top > * { pointer-events: auto; }
 #views { position: relative; z-index: 1; display: flex; border-radius: 22px; padding: 3px; }
 #app #views button { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: none; }
-#app :is(#views, .tab, #sizes) button[aria-checked=true] { background: var(--ink); color: #fff; }
+#app :is(#views, .tab, #sizes, #lights) button[aria-checked=true] { background: var(--ink); color: #fff; }
 #app #hues { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; color: var(--soft); }
 #app #hues[aria-pressed=true] { color: var(--ink); }
 #hues i { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(90deg, var(--edge) 50%, transparent 50%); border: 1.5px solid var(--edge); }
@@ -116,15 +116,16 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
 #place dd { display: flex; align-items: center; white-space: pre; font-variant-numeric: tabular-nums; }
 #app #place dd button { height: 23px; width: 30px; padding: 0; border: 0; background: none; color: var(--ditch); }
 #app #chart { display: flex; align-items: center; gap: 7px; height: 36px; flex: none; }
-#sizes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 11px; }
-#app #sizes button { height: 34px; padding: 0; font-size: 15px; border-radius: 17px; border-color: var(--line); }
-#app #sizes button[aria-checked=true] { border-color: var(--ink); }
+#sizes, #lights { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 11px; }
+#app #ground #lights { grid-column: 1 / -1; grid-template-columns: 5fr 5fr 6fr; grid-auto-flow: row; margin: 0 0 5px; }
+#app :is(#sizes, #lights) button { height: 34px; padding: 0; font-size: 15px; border-radius: 17px; border-color: var(--line); }
+#app :is(#sizes, #lights) button[aria-checked=true] { border-color: var(--ink); }
 #ground { border-top: 1px solid var(--line); padding-top: 11px; display: grid; grid-template-columns: auto minmax(60px, 1fr) 78px; gap: 5px 12px; align-items: center; }
 #ground label { white-space: nowrap; }
 #ground output { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); white-space: nowrap; }
 #app #ground input { width: 100%; padding: 0; border: 0; }
-#app #ground button { justify-self: start; position: relative; width: 38px; height: 22px; padding: 0; border-radius: 11px; border: 1.5px solid var(--edge); background: var(--edge); }
-#ground button::after { content: ""; position: absolute; left: 2px; top: 1.500px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+#app #ground [role=switch] { justify-self: start; position: relative; width: 38px; height: 22px; padding: 0; border-radius: 11px; border: 1.5px solid var(--edge); background: var(--edge); }
+#ground [role=switch]::after { content: ""; position: absolute; left: 2px; top: 1.500px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
 #app #ground button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); }
 #ground button[aria-pressed=true]::after { transform: translateX(15px); }
 #drawn { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }

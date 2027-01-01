@@ -134,8 +134,10 @@ function controls() {
   if (!stage || !stage.ground) return;
   const slide = (id, name, min, max, value, step, said, act) => { const out = el('output', {for: id}, said(value)), input = el('input', {id, type: 'range', min, max, step, value, on: {input: () => { out.textContent = said(+input.value); act(+input.value); }}}); return [el('label', {for: id}, name), input, out]; };
   const by = v => fill(TEXT.by, {x: num(v, v % 1 ? 1 : 0)}), lines = button(() => { stage.contours = !stage.contours; controls(); }, {role: 'switch', 'aria-pressed': stage.contours, 'aria-label': TEXT.contours});
-  $('ground').replaceChildren(...slide('times', TEXT.times, 1, stage.steepest(), stage.times, 1, by, v => { stage.times = v; }), ...slide('boost', TEXT.boost, 0, BOOSTS.length - 1, BOOSTS.indexOf(stage.boost), 1, v => by(BOOSTS[v]), v => { stage.boost = BOOSTS[v]; }),
+  const held = $('ground').contains(document.activeElement) && document.activeElement.getAttribute('role') === 'radio', lights = called(el('div', {id: 'lights', role: 'radiogroup'}, ...[TEXT.standard, TEXT.hillshade, TEXT.many].map((name, k) => button(() => { stage.shade = k; controls(); }, {role: 'radio', 'aria-checked': k === stage.shade}, name))), TEXT.hillshade);
+  $('ground').replaceChildren(lights, ...stage.shade === 1 ? slide('azimuth', TEXT.azimuth, 0, 360, stage.azimuth, 5, v => `${wind(v)} ${angle(v)}`, v => { stage.azimuth = v; }) : [], ...stage.shade ? slide('high', TEXT.high, 5, 90, stage.high, 1, angle, v => { stage.high = v; }) : [], ...slide('times', TEXT.times, 1, stage.steepest(), stage.times, 1, by, v => { stage.times = v; }), ...slide('boost', TEXT.boost, 0, BOOSTS.length - 1, BOOSTS.indexOf(stage.boost), 1, v => by(BOOSTS[v]), v => { stage.boost = BOOSTS[v]; }),
     ...slide('smooth', TEXT.smooth, 0, 4, smoothing, 1, v => TEXT.smooths[v], v => smooth(v)), el('label', {}, TEXT.contours), lines, el('output', {}, stage.contours ? fill(TEXT.every, {d: num(stage.step, stage.step < 1 ? 1 : 0)}) : ''));
+  if (held) lights.querySelector('[aria-checked=true]').focus();
 }
 function smooth(v) { smoothing = v; const own = ++level; if (!v) return stage.smooth(null); setTimeout(() => { if (own === level) ask('soften', {level: v}).then(r => { if (own === level && stage.ground && r.z.length === stage.ground.z.length) stage.smooth(r.z); }, e => console.error(e)); }, 90); }
 
@@ -174,7 +176,7 @@ function give(data, type, end) { const a = el('a', {href: URL.createObjectURL(da
 const MAKE = {
   png() {
     const s = stage.chosen, line = s && s.kind === 'line' && !$('dock').hidden, more = line && {h: 1340 * chart.shape, draw: (c, w) => chart.paint(c, w)};
-    const words = [title(), [`${TEXT.values.position}: ${reading([here.e, here.n])}`, altitude(here.alt), TEXT.source[here.from || source]].join(' · '), [fill(TEXT.times + ' ' + TEXT.by, {x: stage.times}), stage.boost > 1 && `${TEXT.boost} ${fill(TEXT.by, {x: num(stage.boost, stage.boost % 1 ? 1 : 0)})}`, stage.contours && stage.view === 'lidar' && `${TEXT.contours} ${fill(TEXT.every, {d: num(stage.step, stage.step < 1 ? 1 : 0)})}`].filter(Boolean).join(' · ')];
+    const words = [title(), [`${TEXT.values.position}: ${reading([here.e, here.n])}`, altitude(here.alt), TEXT.source[here.from || source]].join(' · '), [fill(TEXT.times + ' ' + TEXT.by, {x: stage.times}), stage.boost > 1 && `${TEXT.boost} ${fill(TEXT.by, {x: num(stage.boost, stage.boost % 1 ? 1 : 0)})}`, stage.shade && fill(stage.shade === 1 ? TEXT.lit : TEXT.manifold, {a: angle(stage.azimuth), h: angle(stage.high)}), stage.contours && stage.view === 'lidar' && `${TEXT.contours} ${fill(TEXT.every, {d: num(stage.step, stage.step < 1 ? 1 : 0)})}`].filter(Boolean).join(' · ')];
     if (s) words.push(`${s.name}: ${facts(s).map(([k, v]) => `${k} ${v}`).join(' · ')}`); words.push($('credit').textContent);
     stage.picture(words, more).toBlob(b => give(b, 'image/png', 'png'), 'image/png');
   },

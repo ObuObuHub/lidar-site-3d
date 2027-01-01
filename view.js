@@ -26,25 +26,34 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
       gl_Position = see * vec4(at, part == 1 && foot == 1 ? low : cellHigh(k), 1.);
     }`, `
     in vec2 at; out vec4 ink;
-    uniform sampler2D lean, form, sky, drape; uniform int part, steps; uniform float times, boost, photo, heat, half0, every, from, size, top, cell, split, cut; uniform vec2 right, across; uniform vec3 lamp;
+    uniform sampler2D lean, form, sky, drape; uniform int part, steps; uniform float times, boost, photo, shade, heat, half0, every, from, size, top, cell, split, cut; uniform vec2 right, across; uniform vec3 lamp;
     vec2 sheet(vec2 at) { return vec2(at.x, -at.y) / size + .5; }
     float up(vec2 at, float level) { return textureLod(form, sheet(at), level).g * times; }
     float sun() {                                             // 1 where the lamp is seen past what stands out of the landform, 0 in full shadow; the ray climbs until nothing is higher
       float side = length(lamp.xy), rise = lamp.z / side, here = up(at, 0.), far = min((top - here) / rise, .25 * size), clear = 1.;
       if (far < cell || steps == 0) return 1.;
-      vec2 way = lamp.xy / side; float all = float(steps), coarse = log2(max(1., far / all / cell));
-      for (int i = 1; i <= steps; i++) {
-        float t = far * float(i) / all; vec2 q = at + way * t;
+      vec2 way = lamp.xy / side; float all = float(steps);
+      for (int i = 1; i <= steps; i++) {                      // small steps near the point, where small things stand, longer ones farther away
+        float s = float(i) / all, t = far * s * s; vec2 q = at + way * t;
         if (max(abs(q.x), abs(q.y)) > .5 * size) break;
-        clear = min(clear, 1. + (here + rise * t - up(q, coarse)) / (.3 * rise * t + .03 * times));
+        clear = min(clear, 1. + (here + rise * t - up(q, log2(max(1., 2. * far * s / all / cell)))) / (.3 * rise * t + .03 * times));
       }
       return smoothstep(0., 1., clear);
     }
     // The landform is lit softly, by one lamp; what stands out of it is lit as if its own slope were level, so that a bank shows as well on a mountain side as on a plain
     // and no side goes black. What is steep is darker whichever way it faces, as a lamp alone hides the banks that run towards it. Where the micro-relief is raised, the
     // faint forms gain almost all of it in the light, the strong ones less, and the shadows stay as they were: a mound keeps its shaded side beside clearer furrows.
+    float shaded(vec2 slope) {                                // the hillshade of the surface itself, as GIS programs draw it; level ground gets .86 whatever the elevation of the light
+      float rise = max(lamp.z, .34), side = sqrt(1. - rise * rise), give = 0.; vec3 skin = normalize(vec3(-slope, 1.));      // lit as from 20 degrees at least, or a low light would leave every furrow white on one side and black on the other
+      if (shade < 1.5) give = max(0., dot(skin, vec3(normalize(lamp.xy) * side, rise))) * mix(.3, 1., sun());
+      else for (int i = 0; i < 4; i++) {                      // azimuths of 225, 270, 315 and 360 degrees (Mark 1992), weighted by the way the slope faces as QGIS and GDAL do
+        float a = radians(225. + 45. * float(i)), s = dot(slope, slope), c; vec2 way = vec2(sin(a), cos(a)); c = dot(slope, way); give += .5 * (s > 0. ? c * c / s : .5) * max(0., dot(skin, vec3(way * side, rise)));
+      }
+      give /= rise; return give < 1. ? .12 + .74 * give : 1.18 - .32 * exp((1. - give) * .74 / .32);
+    }
     float lit(vec4 l) {
       vec2 broad = l.xy * times, fine = l.zw * boost * times, way = normalize(lamp.xy); fine /= 1. + (1. - 1. / boost) * length(fine) / 1.2; float side = length(lamp.xy), steep = length(fine);
+      if (shade > .5) return shaded(broad + fine);
       vec3 plane = normalize(vec3(-broad, 1.)), along = normalize(vec3(way, dot(broad, way)));
       float whole = mix(1., clamp(dot(plane, lamp) / lamp.z, 0., 1.7), .5), part = clamp(dot(normalize(vec3(-broad - fine, 1.)), along * side + plane * lamp.z) / lamp.z, 0., 1.9);
       return whole * (.34 * mix(.3, 1., texture(sky, sheet(at)).r) + .66 * part * mix(.25, 1., sun())) * (1. - .3 * steep / (steep + .4));
@@ -54,7 +63,7 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
       vec4 l = texture(lean, sheet(at)), f = texture(form, sheet(at));
       bool dressed = photo > .5 && gl_FragCoord.x < split;
       float t = f.g / (abs(f.g) + half0), much = abs(t) * heat; vec3 pole = t > 0. ? vec3(.92, .41, .255) : vec3(.27, .44, .86), c;
-      if (dressed) c = mix(texture(drape, sheet(at)).rgb, pole, much * .7);
+      if (dressed) c = mix(texture(drape, sheet(at)).rgb, pole, much * .7) * (shade > .5 ? mix(1., lit(l) / .86, .85) : 1.);
       else {
         c = mix(vec3(.84), pole, much) * lit(l);
         vec2 even = textureLod(form, sheet(at), log2(4. / cell)).rg; float v = (even.r + even.g + from) / every, w = fwidth(v), fifth = step(mod(floor(v + .5), 5.), .5);      // contours of the real height, every fifth heavier
@@ -196,14 +205,15 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     gl.bindBuffer(gl.ARRAY_BUFFER, pieces); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW); counts = data.length / 6;
   }
 
-  const lampOver = v => [LIGHT[0] * v.ct + LIGHT[1] * v.st, -LIGHT[0] * v.st + LIGHT[1] * v.ct, Math.sqrt(1 - LIGHT[0] ** 2 - LIGHT[1] ** 2)];      // turning the ground moves its shadows, which brings out faint forms
+  let shade = 0, azimuth = 315, high = 35;                    // 0: the light of the page, which stays with the viewer, so turning the ground moves its shadows and brings out faint forms; 1: a light of chosen azimuth and elevation, fixed to the ground; 2: four of them
+  const lampOver = v => { const a = azimuth * RAD, h = high * RAD, c = Math.max(.01, Math.cos(h)); return shade ? [Math.sin(a) * c, Math.cos(a) * c, Math.sin(h)] : [LIGHT[0] * v.ct + LIGHT[1] * v.st, -LIGHT[0] * v.st + LIGHT[1] * v.ct, Math.sqrt(1 - LIGHT[0] ** 2 - LIGHT[1] ** 2)]; };
   const colours = {casing: [.12, .157, .176], on: [1, .882, 0], off: [1, 1, 1]};
   function render(v, width, height, skip = 1, steps = 40) {
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     gl.viewport(0, 0, width, height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
     gl.useProgram(land.p); gl.bindVertexArray(nothing); const u = land.at, dot = width / v.w;
     gl.uniformMatrix4fv(u.see, false, v.see); gl.uniform1i(u.n, g.size); gl.uniform1i(u.skip, skip); gl.uniform1i(u.steps, steps); gl.uniform2fv(u.right, v.right); gl.uniform3fv(u.lamp, lampOver(v));
-    Object.entries({photo: +(view === 'satellite'), split: view === 'satellite' ? share * width : 0, heat: +heat, half0: scale, cell: g.cell, times, boost, low: foot(), every: contours ? lines : 0, top: tallest * times, size: 2 * half, from: (g.low + base) % (5 * lines)}).forEach(([k, x]) => gl.uniform1f(u[k], x));
+    Object.entries({photo: +(view === 'satellite'), shade, split: view === 'satellite' ? share * width : 0, heat: +heat, half0: scale, cell: g.cell, times, boost, low: foot(), every: contours ? lines : 0, top: tallest * times, size: 2 * half, from: (g.low + base) % (5 * lines)}).forEach(([k, x]) => gl.uniform1f(u[k], x));
     const m = Math.ceil((g.size - 1) / skip) + 1;
     gl.uniform1i(u.part, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * m, m - 1); gl.uniform1i(u.part, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * m, 4);
     if (!counts) return;
@@ -386,6 +396,7 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
   return {
     canvas, notes, wear, load: (next, keep) => { load(next, keep); if (!keep) { laid = null; blank = true; } wear(view); }, draw, take, choose, remove, undo, add, finish, picture, steepest, fly,
     get ground() { return g; }, get shapes() { return all; }, set shapes(list) { all = list; chosen = null; undone.length = 0; if (g) { string(); draw(); } seen.changed(); }, get chosen() { return find(chosen) || null; }, get tool() { return tool; }, get view() { return view; }, get draft() { return draft; },
+    get shade() { return shade; }, set shade(v) { shade = v; draw(); }, get azimuth() { return azimuth; }, set azimuth(v) { azimuth = v; draw(); }, get high() { return high; }, set high(v) { high = v; draw(); },
     get times() { return times; }, set times(v) { times = v; bounds(); string(); draw(); }, get boost() { return boost; }, set boost(v) { boost = v; bounds(); string(); draw(); },
     get heat() { return heat; }, set heat(v) { heat = heatOn[view] = v; draw(); }, get scale() { return scale; }, set scale(v) { scale = v; draw(); }, get contours() { return contours; }, set contours(v) { contours = v; draw(); }, get step() { return lines; },
     get share() { return share; }, set share(v) { share = clamp(v, 0, 1); draw(); }, get flat() { return flat; }, get turn() { return turn; }, get tilt() { return tilt; },

@@ -19,6 +19,8 @@ for every place: a block of 250 m to 2 km of its ground stands up in 3D.
   the height above its base and the volume. A point gives its coordinates and its altitude.
 - **Clearer terrain.** The micro-relief can be raised while the landform stays as it is, and the surface smoothed while its banks stay sharp.
   Vertical exaggeration and contours are set beside them.
+- **Hillshade.** The azimuth and the elevation of the light are set in degrees, and the relief casts its shadows: a low light brings out mounds,
+  banks and ditches, on the relief and on the satellite picture. Multidirectional hillshade lights the site from four directions at once.
 - **Files.** A picture with its measures and sources (PNG), what was drawn, for QGIS (GeoJSON), Google Earth (KML) and CAD (DXF), a table of
   coordinates (CSV), the terrain model (GeoTIFF) where its heights are published, and a solid for 3D printing (STL). Outlines in GeoJSON
   and KML can be opened and edited.
@@ -44,14 +46,18 @@ Everything is measured on these heights, whatever the exaggeration, the micro-re
 - **Local relief:** the height above or below the landform, as in the local relief model [1]. The landform is a plane fitted around every
   point to the ground within 60 m, or less on broken land, down to 20 m, where what stands out of it weighs less (Tukey's weights). This
   keeps a mound from drawing a false ditch around itself.
-- **Light:** one lamp at the upper left of the view, soft shadows and the sky-view factor [2], blended into one picture [3].
+- **Standard light:** one lamp at the upper left of the view, soft shadows and the sky-view factor [2], blended into one picture [3].
+- **Hillshade:** the analytical hillshade of the surface with its vertical exaggeration, under a light fixed to the ground, as a share of what level
+  ground receives, and the shadows cast by what stands out of the landform. Below 20° only these shadows still grow: the slopes stay lit as at
+  20°. Multidirectional hillshade has lights at azimuths of 225°, 270°, 315° and 360° [4], weighted by the way the slope faces, as in QGIS and
+  GDAL.
 - **Detail of LAKI III:** the slopes seen in the shaded pictures are turned back into heights by least squares, and every mean of 2 m stays as it
   was measured, to within 1 cm.
 - **Lines in LAKI II:** on the way from a 1 m UTM grid to Stereo 70, each height had gone to the nearest point, up to half a metre away.
   Both grids are known, so each height is put back in its place.
 - **Micro-relief:** what stands out of the landform is raised, faint forms by the whole factor, those of 2.5 m by about half of it: a bank shows on a
   mountain side before its ravines turn into spikes.
-- **Smoothing:** the directions that neighbouring cells face are evened out, except across sharp edges [4].
+- **Smoothing:** the directions that neighbouring cells face are evened out, except across sharp edges [5].
 
 1. Hesse, R. (2010). LiDAR-derived Local Relief Models – a new tool for archaeological prospection. *Archaeological Prospection* 17(2), 67–72.
    https://doi.org/10.1002/arp.374
@@ -59,7 +65,9 @@ Everything is measured on these heights, whatever the exaggeration, the micro-re
    https://doi.org/10.3390/rs3020398
 3. Kokalj, Ž., Somrak, M. (2019). Why Not a Single Image? Combining Visualizations to Facilitate Fieldwork and On-Screen Mapping.
    *Remote Sensing* 11(7), 747. https://doi.org/10.3390/rs11070747
-4. Lindsay, J. B., Francioni, A., Cockburn, J. M. H. (2019). LiDAR DEM Smoothing and the Preservation of Drainage Features.
+4. Mark, R. K. (1992). Multidirectional, oblique-weighted, shaded-relief image of the Island of Hawaii. *U.S. Geological Survey Open-File
+   Report* 92-422. https://doi.org/10.3133/ofr92422
+5. Lindsay, J. B., Francioni, A., Cockburn, J. M. H. (2019). LiDAR DEM Smoothing and the Preservation of Drainage Features.
    *Remote Sensing* 11(16), 1926. https://doi.org/10.3390/rs11161926
 
 ## Data and credits
